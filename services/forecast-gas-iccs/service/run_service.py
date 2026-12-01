@@ -36,9 +36,11 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).resolve()
-sys.path.insert(0, str(HERE.parents[1]))                   # service package
-sys.path.insert(0, str(HERE.parents[3] / "forecasting"))  # repo layout
-sys.path.insert(0, "/app/forecasting")                     # container layout
+_SVC = HERE.parents[1]                 # services/forecast-gas-iccs (repo) or /app (container)
+sys.path.insert(0, str(_SVC))          # service package
+for _cand in (_SVC.parent.parent / "forecasting", _SVC / "forecasting"):  # repo / container layout
+    if _cand.is_dir():
+        sys.path.insert(0, str(_cand))
 
 from service.envelope import envelopes_for_issue, serialise  # noqa: E402
 
