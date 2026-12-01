@@ -1,0 +1,47 @@
+# ICCS gas demand forecasting service: overlay for the OpenEnergyTwin stack.
+#
+# Pattern: external-adapters/demo/compose.adapter-proloaf.yaml and
+# open-energy-twin/docs/integrating-new-services.md.
+#
+# Relative paths resolve against the FIRST -f file's directory (open-energy-twin/), so
+# this assumes areti-gas is checked out next to open-energy-twin:
+#   ./open-energy-twin/   ./external-adapters/   ./areti-gas/
+#
+# Bring up (OET stack already running with -p openaiflex):
+#   cd open-energy-twin
+#   docker compose -p openaiflex -f docker-compose.yml \
+#     -f ../areti-gas/services/forecast-gas-iccs/compose.forecast-gas-iccs.yaml \
+#     --profile gas-forecast up -d --build
+#   docker compose -p openaiflex logs -f forecast-gas-iccs
+#
+# Data: put the Areti-like input files in areti-gas/forecasting/data/
+# (python run.py --synthetic creates synthetic ones).
+
+services:
+  forecast-gas-iccs:
+    profiles: [gas-forecast]
+    build:
+      context: ../areti-gas
+      dockerfile: services/forecast-gas-iccs/Dockerfile
+    environment:
+      KAFKA_BROKER: kafka-1:9092
+      KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+      FORECAST_TOPIC: Forecast.ICCS.GasDemand
+      # MIRROR_TOPIC: Forecast.Proloaf.Load   # uncomment to have measurement-timescaledb persist the runs
+      DATA_DIR: /data
+      PUBLISH_INTERVAL_S: "5"
+      LOOP: "1"
+    volumes:
+      - ../areti-gas/forecasting/data:/data:ro
+    networks:
+      - oet
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+      - init-kafka
+
+networks:
+  oet:
+    external: true
+    name: openaiflex_oet   # check with `docker network ls`

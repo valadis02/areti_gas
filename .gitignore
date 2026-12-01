@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+# input data: synthetic is regenerated with `python run.py --synthetic`; real Areti data stays out of git
+forecasting/data/
+forecasting/data_truth/
+# full outputs are large; samples, results and the JSON example are kept
+forecasting/outputs/forecasts_48h.csv
+forecasting/outputs/past_hour_estimates.csv
