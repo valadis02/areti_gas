@@ -5,7 +5,7 @@ data shaped like what Areti is expected to deliver. When the real data arrives i
 `data/` with the same file layout and `python run.py` runs unchanged.
 
 ```
-pip install pandas numpy lightgbm tabulate
+pip install pandas numpy lightgbm scikit-learn tabulate
 python run.py --synthetic     # generate synthetic data, then run everything (~1.5 min)
 python run.py                 # run on whatever is in data/
 ```

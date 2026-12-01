@@ -4,24 +4,24 @@
 # open-energy-twin/docs/integrating-new-services.md.
 #
 # Relative paths resolve against the FIRST -f file's directory (open-energy-twin/), so
-# this assumes areti-gas is checked out next to open-energy-twin:
-#   ./open-energy-twin/   ./external-adapters/   ./areti-gas/
+# this assumes areti_gas is checked out next to open-energy-twin:
+#   ./open-energy-twin/   ./external-adapters/   ./areti_gas/
 #
 # Bring up (OET stack already running with -p openaiflex):
 #   cd open-energy-twin
 #   docker compose -p openaiflex -f docker-compose.yml \
-#     -f ../areti-gas/services/forecast-gas-iccs/compose.forecast-gas-iccs.yaml \
+#     -f ../areti_gas/services/forecast-gas-iccs/compose.forecast-gas-iccs.yaml \
 #     --profile gas-forecast up -d --build
 #   docker compose -p openaiflex logs -f forecast-gas-iccs
 #
-# Data: put the Areti-like input files in areti-gas/forecasting/data/
+# Data: put the Areti-like input files in areti_gas/forecasting/data/
 # (python run.py --synthetic creates synthetic ones).
 
 services:
   forecast-gas-iccs:
     profiles: [gas-forecast]
     build:
-      context: ../areti-gas
+      context: ../areti_gas
       dockerfile: services/forecast-gas-iccs/Dockerfile
     environment:
       KAFKA_BROKER: kafka-1:9092
@@ -32,7 +32,7 @@ services:
       PUBLISH_INTERVAL_S: "5"
       LOOP: "1"
     volumes:
-      - ../areti-gas/forecasting/data:/data:ro
+      - ../areti_gas/forecasting/data:/data:ro
     networks:
       - oet
     depends_on:

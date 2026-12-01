@@ -1,0 +1,54 @@
+# Quick test without the OET stack: one Kafka broker + the forecasting service.
+#
+#   cd services/forecast-gas-iccs
+#   docker compose -f compose.local-kafka.yaml up --build
+#
+# Needs forecasting/data/ and forecasting/outputs/forecasts_48h.csv
+# (run `python run.py --synthetic` in forecasting/ first).
+#
+# Read what was published (second terminal):
+#   docker compose -f compose.local-kafka.yaml exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+#     --bootstrap-server localhost:9092 --topic Forecast.ICCS.GasDemand --from-beginning --max-messages 2
+#
+# Clean up:
+#   docker compose -f compose.local-kafka.yaml down
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  forecast-gas-iccs:
+    build:
+      context: ../..
+      dockerfile: services/forecast-gas-iccs/Dockerfile
+    environment:
+      KAFKA_BROKER: kafka:9092
+      KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+      FORECAST_TOPIC: Forecast.ICCS.GasDemand
+      DATA_DIR: /data
+      FORECASTS_CSV: /outputs/forecasts_48h.csv
+      PUBLISH_INTERVAL_S: "1"
+      LOOP: "0"
+    volumes:
+      - ../../forecasting/data:/data:ro
+      - ../../forecasting/outputs:/outputs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy

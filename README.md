@@ -15,7 +15,7 @@ Specification 15 Dec 2026, integrated PoC 28 Feb 2027.
 
 ```bash
 cd forecasting
-pip install pandas numpy lightgbm tabulate
+pip install pandas numpy lightgbm scikit-learn tabulate
 python run.py --synthetic        # synthetic Areti-like data -> estimates, forecasts, outputs/results.md
 ```
 

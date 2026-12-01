@@ -1,0 +1,6 @@
+.git
+.venv
+**/__pycache__
+forecasting/data
+forecasting/data_truth
+forecasting/outputs
