@@ -4,7 +4,9 @@ import numpy as np
 from .dataio import load_inputs
 from .estimate import past_hour_estimates
 from .forecast import Forecaster
+from . import shapes
 from .margins import add_margins
+from .timeutil import hour_of_gas_day
 from .timeutil import daily_temperature
 
 
@@ -14,7 +16,7 @@ def build(data_dir=None, first_issue=None, last_issue=None, pooled_variant=False
     Returns dict(inp, est, daily, shape, share_profiled, forecasts).
     """
     inp = load_inputs(data_dir)
-    est, daily, shape, share_profiled = past_hour_estimates(inp)
+    est, daily, shape, share_profiled, variants, gdaily, _ = past_hour_estimates(inp, return_variants=True)
     log(f"[1-2] past-hour estimates: {est.shape[0]} hours x {est.shape[1]} nodes")
 
     F = Forecaster(inp, est, daily, shape)
@@ -34,4 +36,8 @@ def build(data_dir=None, first_issue=None, last_issue=None, pooled_variant=False
         f[f"p10{tag}"] = np.minimum(f[f"p10{tag}"], f["p50"])
         f[f"p90{tag}"] = np.maximum(f[f"p90{tag}"], f["p50"])
     log("[3] calibrated margins added")
-    return dict(inp=inp, est=est, daily=daily, shape=shape, share_profiled=share_profiled, forecasts=f)
+    f = shapes.allocation_margin(f, gdaily, daily_nodes, hour_of_gas_day)
+    f = shapes.combine(f)
+    log("[3] allocation margin per GR added")
+    return dict(inp=inp, est=est, daily=daily, shape=shape, share_profiled=share_profiled, forecasts=f,
+                variants=variants, gdaily=gdaily)

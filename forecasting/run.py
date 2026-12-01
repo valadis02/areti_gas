@@ -33,7 +33,7 @@ def main():
         synth.generate()
     C.OUT.mkdir(exist_ok=True)
 
-    r = pipeline.build(pooled_variant=True)
+    r = pipeline.build()
     inp, est, daily, shape, share_profiled, f = (r[k] for k in ("inp", "est", "daily", "shape", "share_profiled", "forecasts"))
     daily_nodes = list(daily.columns)
     hourly_nodes = [c for c in est.columns if c not in daily_nodes]
@@ -60,24 +60,24 @@ def main():
 
     pt = point_table(test, est, truth, ["p50", "bm_profile", "bm_week"])
     ref = truth[est.columns] if truth is not None else est
-    it = interval_table(test, ref, ["", "_pooled"])
-    it_gr = interval_table(test[test["node"].str.startswith("GR")], ref, ["", "_pooled"])
+    it = interval_table(test, ref, ["_fc", ""])
+    it_gr = interval_table(test[test["node"].str.startswith("GR")], ref, ["_fc", ""])
 
     # where the margin is calibrated: network level of the daily-volume nodes, and hourly MP customers
     rows = []
-    for tag in ("", "_pooled"):
+    for tag in ("_fc", ""):
         g = test[test["node"].isin(daily_nodes)].groupby(["issue", "lead", "timestamp_utc", "band"], as_index=False)[
             [f"p10{tag}", "p50", f"p90{tag}"]].sum()
         g["act"] = est[daily_nodes].sum(axis=1).reindex(g["timestamp_utc"]).values
         for name, sel in [("all hours", g.index == g.index), ("cold days (<8C)", g["band"] == 0)]:
             x = g[sel]
-            rows.append({"margin": tag or "banded", "level": "network (GRs + MP-03) vs estimate", "subset": name,
+            rows.append({"margin": {"_fc": "forecast only (before)", "": "+ allocation (after)"}[tag], "level": "network (GRs + MP-03) vs estimate", "subset": name,
                          "P90 exceeded (target 10%)": (x["act"] > x[f"p90{tag}"]).mean(),
                          "P10-P90 coverage (target 80%)": ((x["act"] >= x[f"p10{tag}"]) & (x["act"] <= x[f"p90{tag}"])).mean()})
         for n in hourly_nodes:
             x = test[test["node"] == n]
             a = est[n].reindex(x["timestamp_utc"]).values
-            rows.append({"margin": tag or "banded", "level": n, "subset": "all hours",
+            rows.append({"margin": {"_fc": "forecast only (before)", "": "+ allocation (after)"}[tag], "level": n, "subset": "all hours",
                          "P90 exceeded (target 10%)": (a > x[f"p90{tag}"].values).mean(),
                          "P10-P90 coverage (target 80%)": ((a >= x[f"p10{tag}"].values) & (a <= x[f"p90{tag}"].values)).mean()})
     it_cal = pd.DataFrame(rows)
@@ -100,9 +100,9 @@ def main():
     lines += ["## Step 3: point accuracy, nMAE (lower is better)", "",
               "`vs est`: against the past-hour estimates (possible with real data). "
               "`vs true`: against the hidden truth (synthetic only).", "", md(pt), "",
-              "## P50 + calibrated margin: where it is calibrated", "", md(it_cal), "",
-              "## P50 + calibrated margin: all nodes (vs truth)", "", md(it), "",
-              "## P50 + calibrated margin: GRs only (vs truth)", "", md(it_gr), ""]
+              "## P10-P90 where the forecast margin is calibrated", "", md(it_cal), "",
+              "## P10-P90 before and after the allocation margin: all nodes (vs truth)", "", md(it), "",
+              "## P10-P90 before and after the allocation margin: GRs only (vs truth)", "", md(it_gr), ""]
     (C.OUT / "results.md").write_text("\n".join(lines))
     print("\n".join(lines))
     print(f"done in {time.time()-t0:.0f}s")

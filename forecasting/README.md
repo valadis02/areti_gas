@@ -18,6 +18,7 @@ python run.py                 # run on whatever is in data/
 | 2 | `estimate.py` | Days to hours with the shape (not the level) of the Re.Mi. inflow minus the hourly-metered MP customers. Output: past-hour estimates for INESC TEC |
 | 3 | `forecast.py` | 48 h forecast (gas day i and i+1), issued 06:00 of day i with data to day i-1. LightGBM on daily volume + LightGBM hourly shape (one shape for all GRs); one LightGBM per hourly-metered MP customer. Monthly retraining, replay over history |
 | P10/P90 | `margins.py` | P50 + margin from the errors of the last 42 days, by temperature band and block of hours. Errors at network level, shared to GRs in proportion |
+| Allocation margin | `shapes.py` | Customer mix per GR from TISG profile codes (homes vs businesses); 3 hourly-shape scenarios; their spread is added to the P10/P90 of each GR (root sum of squares). Not calibrated: reference shapes are stand-ins |
 | Benchmarks | `evaluate.py` | Profile-based estimate, same hour last week |
 | Output | `output.py` | CSV / JSON in the format we propose to INESC TEC |
 | All in one | `pipeline.py` | `build()`: inputs to forecasts with margins, used by `run.py` and the OET service |
@@ -45,6 +46,7 @@ python run.py                 # run on whatever is in data/
 
 - **Synthetic data.** 1 Re.Mi., 6 GRs (~2,400 customers, 70 % with daily readings), 3 MP customers, ~1.8 % leakage, 3 heating seasons. It shows the pipeline works, not how well it will do in Pescara.
 - **Temperature** is synthetic (Pescara-like climate). Real: `fetch_temperature.py`.
+- **Reference hourly shapes per customer group** (`shapes.py`) are generic stand-ins. On synthetic data the allocation margin is too wide for residential GRs and still too narrow for commercial GRs at peak hours. Hourly data for a sample of customers per group, or one GR, would let us size it.
 - **TISG profiles** (`tisg.py`) are a stand-in built the same way (constant + normal-climate HDD + temperature correction). Replace with the ARERA tables (TISG 148/2019, art. 5-7, tables 1-3).
 - **Replay** uses measured temperature instead of weather forecasts, so accuracy is optimistic.
 - `data_truth/` exists only for synthetic data: the true hourly consumption per GR and the leakage.

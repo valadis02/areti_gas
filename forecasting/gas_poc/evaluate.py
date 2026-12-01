@@ -91,7 +91,7 @@ def interval_table(f, ref, tags):
         for name, sel in [("all hours", slice(None)), ("cold days (<8C)", f["band"] == 0),
                           ("forecast peak hours", f["peak"]), ("cold peak hours", (f["band"] == 0) & f["peak"])]:
             g = f.loc[sel] if not isinstance(sel, slice) else f
-            rows.append({"margin": tag or "banded", "subset": name, "n": len(g),
+            rows.append({"margin": {"_fc": "forecast only (before)", "": "+ allocation (after)"}.get(tag, tag), "subset": name, "n": len(g),
                          "P90 exceeded (target 10%)": exc.loc[g.index].mean(),
                          "P10-P90 coverage (target 80%)": cov.loc[g.index].mean(),
                          "band width / P50": width.loc[g.index].median()})

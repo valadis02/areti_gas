@@ -17,9 +17,9 @@ RNG = np.random.default_rng(C.SEED)
 # daily volume per customer [Sm3/day] = base + heat * HDD, times a day-type factor
 CATEGORIES = {
     #          base  heat  dayfac(weekday, sat, sun/hol)  profile code
-    "RES_H": (0.55, 0.36, (1.00, 1.05, 1.08), "C1"),   # residential, heating + DHW
-    "RES_C": (0.40, 0.02, (1.00, 1.10, 1.15), "C2"),   # residential, cooking/DHW only
-    "COM":   (2.20, 1.10, (1.00, 0.55, 0.25), "T2"),   # shops / offices, heating
+    "RES_H": (0.55, 0.36, (1.00, 1.05, 1.08), "C3D1"),   # residential, heating + DHW
+    "RES_C": (0.40, 0.02, (1.00, 1.10, 1.15), "C2X1"),   # residential, cooking/DHW only
+    "COM":   (2.20, 1.10, (1.00, 0.55, 0.25), "T2D3"),   # shops / offices, heating
 }
 
 # 24 values over the gas day (h0 = 06:00 local); normalised later
@@ -159,10 +159,10 @@ def generate():
 
     # nodes table
     nodes = pd.DataFrame(
-        [(g, "GR", "daily", None) for g in GRS]
-        + [("MP-01", "MP", "hourly", "industrial"), ("MP-02", "MP", "hourly", "industrial"),
-           ("MP-03", "MP", "daily", "hospital")],
-        columns=["node_id", "node_type", "metering", "note"])
+        [(g, "GR", "daily", None, None) for g in GRS]
+        + [("MP-01", "MP", "hourly", "industrial", "T1D3"), ("MP-02", "MP", "hourly", "industrial", "T1D1"),
+           ("MP-03", "MP", "daily", "hospital", "T2D1")],
+        columns=["node_id", "node_type", "metering", "note", "profile_code"])
     nodes.to_csv(C.DATA / "nodes.csv", index=False)
 
     hourly_mp = truth_df[["timestamp_utc", "MP-01", "MP-02"]].melt("timestamp_utc", var_name="node_id", value_name="flow_sm3h")
