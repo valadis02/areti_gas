@@ -18,7 +18,7 @@ python run.py                 # run on whatever is in data/
 | 2 | `estimate.py` | Days to hours with the shape (not the level) of the Re.Mi. inflow minus the hourly-metered MP customers. Output: past-hour estimates for INESC TEC |
 | 3 | `forecast.py` | 48 h forecast (gas day i and i+1), issued 06:00 of day i with data to day i-1. LightGBM on daily volume + LightGBM hourly shape (one shape for all GRs); one LightGBM per hourly-metered MP customer. Monthly retraining, replay over history |
 | P10/P90 | `margins.py` | P50 + margin from the errors of the last 42 days, by temperature band and block of hours. Errors at network level, shared to GRs in proportion |
-| Allocation margin | `shapes.py` | Customer mix per GR from TISG profile codes (homes vs businesses); 3 hourly-shape scenarios; their spread is added to the P10/P90 of each GR (root sum of squares). Not calibrated: reference shapes are stand-ins |
+| Allocation margin | `shapes.py` | Customer mix per GR from TISG profile codes. Mostly homes: flat ±20% (`config.FLAT_ALLOC_MARGIN`). Over 30% businesses, or a single daily-metered customer: spread of 3 hourly-shape scenarios and `reliability = low` in the output. Combined with the forecast margin as root sum of squares |
 | Benchmarks | `evaluate.py` | Profile-based estimate, same hour last week |
 | Output | `output.py` | CSV / JSON in the format we propose to INESC TEC |
 | All in one | `pipeline.py` | `build()`: inputs to forecasts with margins, used by `run.py` and the OET service |
@@ -37,16 +37,16 @@ python run.py                 # run on whatever is in data/
 
 ## Output files (`outputs/`)
 
-- `forecasts_48h.csv`: issue_time, node_id, node_type, gas_day, lead_day, timestamp_local, timestamp_utc, p10, p50, p90, unit (Sm3/h), quantity. One row per node and hour; timestamps are the start of the hour, local with UTC offset plus UTC, so 23/25-hour DST gas days are unambiguous.
+- `forecasts_48h.csv`: issue_time, node_id, node_type, gas_day, lead_day, timestamp_local, timestamp_utc, p10, p50, p90, unit (Sm3/h), quantity, reliability (normal / low). One row per node and hour; timestamps are the start of the hour, local with UTC offset plus UTC, so 23/25-hour DST gas days are unambiguous.
 - `past_hour_estimates.csv`: node_id, node_type, gas_day, timestamp_local, timestamp_utc, value, unit, quantity, source (measured / estimated).
-- `forecast_example.json`: one forecast run as a message (for a broker topic).
-- `results.md`: evaluation.
+- `forecast_example.json`: one forecast run as a message (written by `run.py`, not tracked in git).
+- `results.md`: evaluation (written by `run.py`, not tracked in git).
 
 ## Stand-ins and limits
 
 - **Synthetic data.** 1 Re.Mi., 6 GRs (~2,400 customers, 70 % with daily readings), 3 MP customers, ~1.8 % leakage, 3 heating seasons. It shows the pipeline works, not how well it will do in Pescara.
 - **Temperature** is synthetic (Pescara-like climate). Real: `fetch_temperature.py`.
-- **Reference hourly shapes per customer group** (`shapes.py`) are generic stand-ins. On synthetic data the allocation margin is too wide for residential GRs and still too narrow for commercial GRs at peak hours. Hourly data for a sample of customers per group, or one GR, would let us size it.
+- **Allocation margin** (`shapes.py`): the ±20% for GRs of homes is an agreed starting value, not a measurement. For GRs with many businesses the common hourly shape misses their peak and no margin fixes it (synthetic: P90 exceeded 28-31% of peak hours); they are flagged `reliability = low`. Hourly data for a sample of customers per group, or for one GR, would let us size both.
 - **TISG profiles** (`tisg.py`) are a stand-in built the same way (constant + normal-climate HDD + temperature correction). Replace with the ARERA tables (TISG 148/2019, art. 5-7, tables 1-3).
 - **Replay** uses measured temperature instead of weather forecasts, so accuracy is optimistic.
 - `data_truth/` exists only for synthetic data: the true hourly consumption per GR and the leakage.

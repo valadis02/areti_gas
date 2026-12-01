@@ -18,8 +18,10 @@ Here:
    scenarios is the allocation margin of each GR and hour: how much its value moves
    if the reference shapes are wrong by about as much as they differ from the average.
 
-The allocation margin is not calibrated (no GR is metered); it is a conservative bound
-whose size follows the GR's mix: a GR of homes only gets almost none, a shopping area a lot.
+The allocation margin is not calibrated (no GR is metered). On synthetic data the scenario
+spread was too wide for GRs of homes and too narrow at the peak hours of GRs with many shops.
+So: GRs of mostly homes get a flat margin (config.FLAT_ALLOC_MARGIN), since the common shape
+fits them; GRs with many businesses keep the scenario spread and are flagged low reliability.
 """
 import numpy as np
 import pandas as pd
@@ -113,16 +115,35 @@ def recent_mix(gdaily, issue, target, nodes, window=14):
 
 
 def allocation_margin(f, gdaily, daily_nodes, hod_of):
-    """Relative up / down allocation margin per forecast row of a daily-volume node:
-    how far the hour's value moves under the mix scenarios, relative to the common-shape P50."""
+    """Relative up / down allocation margin per forecast row of a daily-volume node, and a
+    reliability flag.
+
+    - Mostly homes (business share <= LOW_RELIABILITY_COM_SHARE): the common shape fits, so a
+      flat margin of FLAT_ALLOC_MARGIN at every hour. reliability = "normal".
+    - Mostly businesses, or a single daily-metered customer: the common shape misses their
+      hours, so the hourly spread of the mix scenarios is used (best available, still too
+      narrow at peaks on synthetic data). reliability = "low".
+    """
+    from .config import FLAT_ALLOC_MARGIN, LOW_RELIABILITY_COM_SHARE
     f = f.copy()
     f["alloc_up"], f["alloc_dn"] = 0.0, 0.0
+    f["com_share"], f["reliability"] = np.nan, "normal"
     sel = f["node"].isin(daily_nodes)
     hod = hod_of(f["timestamp_utc"])
     for (issue, target), g in f[sel].groupby(["issue", "target"]):
         mix, net = recent_mix(gdaily, issue, target, daily_nodes)
+        days = gdaily.index
+        past = gdaily.loc[days[(days < issue)][-28:]].sum()
         for n, gn in g.groupby("node"):
             idx = gn.index.values
+            v = {k: float(past.get((n, k), 0.0)) for k in GROUPS}
+            com = v["COM"] / (sum(v.values()) or 1.0)
+            f.loc[idx, "com_share"] = com
+            if com <= LOW_RELIABILITY_COM_SHARE:
+                f.loc[idx, "alloc_up"] = FLAT_ALLOC_MARGIN
+                f.loc[idx, "alloc_dn"] = FLAT_ALLOC_MARGIN
+                continue
+            f.loc[idx, "reliability"] = "low"
             p = gn["p50"].values
             tot = p.sum()
             if tot <= 0:

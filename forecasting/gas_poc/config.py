@@ -20,6 +20,10 @@ MARGIN_MIN_SAMPLES = 60            # below this, fall back to all temperature ba
 TEMP_BANDS = (8.0, 14.0)           # daily mean temp: cold < 8 <= mild < 14 <= warm
 QUANTILES = (0.10, 0.90)
 
+# Allocation margin per GR (shapes.py)
+FLAT_ALLOC_MARGIN = 0.20     # +/- relative margin for GRs with mostly homes (agreed starting value, to tune with hourly data)
+LOW_RELIABILITY_COM_SHARE = 0.30   # above this share of business customers the hourly shape is not trusted
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"          # Areti-like inputs (synthetic for now)
 TRUTH = ROOT / "data_truth"   # hidden truth, exists only for synthetic data

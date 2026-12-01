@@ -8,6 +8,8 @@ consumes `Forecast.Proloaf.Load` can read it. Differences, all additive:
 - `timestamps`: start of every step, ISO 8601 with UTC offset. Gas days at the DST
   change have 23 or 25 hours, so step index alone is not enough.
 - `node_type`, `gas_day_start_hour`, `lead_days` for the gas conventions.
+- `reliability`: "low" for nodes whose hourly shape is not trusted (many business
+  customers, or one daily-metered customer); their P10/P90 is indicative only.
 
 One envelope per node and forecast run. `series_id` is the node id; once FIT's gas data
 model exists it becomes the asset mRID.
@@ -39,6 +41,7 @@ def envelopes_for_issue(f_issue: pd.DataFrame, node_types: dict[str, str], gas_d
             "@id": f"_{uuid.uuid4()}",
             "series_id": node,
             "node_type": node_types.get(node, "unknown"),
+            "reliability": str(g["reliability"].iloc[0]) if "reliability" in g else "normal",
             "kind": "gas-demand-forecast",
             "quantity": "consumption",
             "unit": "Sm3/h",

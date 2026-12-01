@@ -59,7 +59,8 @@ def load_forecasts() -> tuple[pd.DataFrame, dict]:
             "issue": pd.to_datetime(r["issue_time"].str[:10]),
             "lead": r["lead_day"], "target": pd.to_datetime(r["gas_day"]),
             "timestamp_utc": pd.to_datetime(r["timestamp_utc"], utc=True),
-            "node": r["node_id"], "p10": r["p10"], "p50": r["p50"], "p90": r["p90"]})
+            "node": r["node_id"], "p10": r["p10"], "p50": r["p50"], "p90": r["p90"],
+            "reliability": r["reliability"] if "reliability" in r else "normal"})
         log.info("loaded %d forecast rows from %s", len(f), csv)
         return f, node_types
     from gas_poc import pipeline

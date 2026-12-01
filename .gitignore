@@ -7,3 +7,5 @@ forecasting/data_truth/
 # full outputs are large; samples, results and the JSON example are kept
 forecasting/outputs/forecasts_48h.csv
 forecasting/outputs/past_hour_estimates.csv
+forecasting/outputs/results.md
+forecasting/outputs/forecast_example.json

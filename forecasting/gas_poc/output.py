@@ -10,7 +10,7 @@ import pandas as pd
 from . import config as C
 
 FORECAST_COLUMNS = ["issue_time", "node_id", "node_type", "gas_day", "lead_day",
-                    "timestamp_local", "timestamp_utc", "p10", "p50", "p90", "unit", "quantity"]
+                    "timestamp_local", "timestamp_utc", "p10", "p50", "p90", "unit", "quantity", "reliability"]
 ESTIMATE_COLUMNS = ["node_id", "node_type", "gas_day", "timestamp_local", "timestamp_utc",
                     "value", "unit", "quantity", "source"]
 
@@ -36,6 +36,7 @@ def forecast_records(f, nodes):
         "timestamp_utc": _iso_utc(f["timestamp_utc"]),
         "p10": f["p10"].round(2).values, "p50": f["p50"].round(2).values, "p90": f["p90"].round(2).values,
         "unit": "Sm3/h", "quantity": "consumption_forecast",
+        "reliability": f["reliability"].values if "reliability" in f else "normal",
     })
     return out[FORECAST_COLUMNS]
 
@@ -62,5 +63,6 @@ def forecast_json(records, issue_time):
            "horizon_hours": int(r["timestamp_utc"].nunique()), "quantiles": [0.1, 0.5, 0.9], "nodes": []}
     for n, g in r.groupby("node_id"):
         msg["nodes"].append({"node_id": n, "node_type": g["node_type"].iloc[0],
+                             "reliability": g["reliability"].iloc[0] if "reliability" in g else "normal",
                              "values": g[["timestamp_local", "p10", "p50", "p90"]].to_dict("records")})
     return json.dumps(msg, indent=1)
